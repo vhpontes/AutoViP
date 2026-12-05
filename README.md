@@ -1,56 +1,52 @@
-### AutoViP - Bukkit Plugin
+# AutoViP — Bukkit plugin (2012)
 
-**AutoViP** is a player management plugin for Minecraft servers that use the Bukkit API (and compatible platforms like Spigot and PaperMC). Its main goal is to automate the process of granting VIP privileges to players based on predefined criteria.
+AutoViP is a Minecraft server plugin for the Bukkit API, written in 2012 for the mcforge.org server. It grants VIP status through **redeemable VIP codes** kept in a MySQL database.
 
----
+## How it works
 
-### 🚀 What the Project Does
+When a player runs `/av use <code>` with a valid, unused code, the plugin:
 
-This plugin was developed to simplify server administration, allowing VIP status to be assigned automatically. The source code indicates that the tool can promote a player to a specific VIP group (defined in the `cfg_ViPgroup` configuration) upon reaching a certain amount of money (`cfg_getvip_money`) and/or experience (`cfg_getvip_xp`).
+- gives the items listed in `general.Items`;
+- runs the commands listed in `general.Commands`, replacing `<player>` and `<group>`, for example to move the player into the VIP group (`general.ViPgroup`);
+- gives money (`eco give`) and XP (`exp give`) if `general.getViP.money` or `general.getViP.xp` is above zero;
+- records the code as used, with player and date, in the `Codes` table, and activates the VIP in the `Vips` table.
 
-The plugin's main features include:
+An admin ends a VIP with `/av endvip <player>`. The plugin runs the commands in `general.EndCommands`, which move the player back to `general.Defaultgroup`, marks the VIP as inactive and sends the player an in-game mail asking them to renew.
 
-* **Flexible Configuration**: All variables, such as the VIP group name, promotion requirements, and notification messages, are customizable through a `config.yml` file.
-* **Database Support**: It offers the option to use a **MySQL** database to manage data persistence. This ensures that player information is not lost even after server restarts.
-* **In-Game Commands**: The plugin registers the `/av` command, which serves as the entry point for all its functionalities, managed by the `Commands.java` class.
+## Commands
 
----
+| Command | Permission | Default | What it does |
+| :--- | :--- | :--- | :--- |
+| `/av use <code>` | `autovip.av.use` | off | Redeems a VIP code |
+| `/av check <code>` | `autovip.av.check` | off | Checks whether a code is valid |
+| `/av info [player]` | `autovip.av.info` | everyone | Shows a player's VIP status |
+| `/av list` | `autovip.av.list` | op | Lists the available codes |
+| `/av endvip <player>` | `autovip.av.endvip` | op | Ends a player's VIP |
+| `/av reload` | `autovip.av.reload` | op | Reloads the configuration |
 
-### 💻 How to Use It
+## Configuration
 
-Installing and configuring AutoViP is straightforward.
+On first run the plugin creates `plugins/AutoViP/config.yml` with these keys:
 
-1.  **Installation**: Place the `AutoViP.jar` file in your server's `plugins` folder.
-2.  **First Run**: Start the server. The plugin will automatically generate a configuration file (`config.yml`) in the `plugins/AutoViP/` folder.
-3.  **Configuration**: Edit the `config.yml` to adjust the settings according to your server's needs. You can define the money and XP requirements, the VIP group name, and enable MySQL support if required.
-4.  **Commands**: After configuration, the plugin will be ready for use. Players will be automatically promoted when they meet the requirements. The `/av` command can be used to interact with the plugin.
+- `general.plugin.language` (`en` or `pt-BR`)
+- `general.mysql.enabled`, `host`, `database`, `username`, `password`
+- `general.getViP.money`, `general.getViP.xp`, `general.getViP.message`
+- `general.ViPgroup`, `general.Defaultgroup`
+- `general.Items`, `general.Commands`, `general.EndCommands`
 
----
+## Status
 
-### 🛠️ Requirements
+Historical project, version `0.25-dev`, no longer maintained.
 
-To run the AutoViP plugin, you need the following components:
+- The code as published does not compile: it imports `org.mcforge.vhpontes.utils.DatabaseUtils`, a class that is not in the repository.
+- SQL queries are built by string concatenation, which allows SQL injection.
+- To run the configured commands, the plugin makes the player an operator (OP) for a moment.
+- One `UPDATE Vips` statement in `UseCommand` is missing a comma.
 
-* **Minecraft Server**: A server running a **Bukkit** API-compatible platform (e.g., Spigot, PaperMC).
-* **Java Runtime Environment (JRE)**: Required to run the plugin on the server.
-* **MySQL Database (Optional)**: If the data persistence option with MySQL is enabled in `config.yml`, an active and accessible MySQL server is necessary for it to function correctly.
+## Credits
 
----
+Includes a copy of PatPeter's SQLibrary in `src/lib/PatPeter/SQLibrary`.
 
-### 📂 Project Structure
+## License
 
-The project structure, deduced from the imports and class references in `AutoViP.java`, is organized as follows:
-
-* `src/org/mcforge/vhpontes/`: The main source code directory.
-    * `AutoViP.java`: The main plugin class, responsible for initialization and shutdown.
-    * `Commands.java`: Contains the logic for processing in-game commands.
-    * `utils/`: Subdirectory for utility classes.
-        * `ConfigFileUtils.java`: Handles the creation and management of the configuration file.
-        * `DatabaseUtils.java`: Manages the database connection and related operations.
-* `plugin.yml`: The plugin's manifest file, crucial for the server to recognize and load AutoViP.
-
----
-
-### ⚖️ License
-
-This project is licensed under the MIT License - see the [LICENSE](/LICENSE) file for details.
+MIT. See [LICENSE](LICENSE).
