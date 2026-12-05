@@ -1,5 +1,6 @@
 package org.mcforge.vhpontes.commands;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -16,25 +17,25 @@ public class InfoCommand extends AutoViP {
 	private String infoPlayer;
 
 	public boolean info(CommandSender sender, String arqplayer) {
-		Player player = (Player) sender;
-
 		if (!(sender instanceof Player)) {
 			return false;
 		}
+		Player player = (Player) sender;
 
 		DatabaseUtils DB = new DatabaseUtils();
 		if (DB.checkConnection()) {
+			PreparedStatement select = null;
+			ResultSet rs = null;
 			try {
 				if (arqplayer.isEmpty()) {
 					infoPlayer = player.getName();
 				} else {
 					infoPlayer = arqplayer.toString();
 				}
-				String mySQLstring = "SELECT Player, Ativacao, Meses, Desativacao, Ativo FROM Vips WHERE Player='"
-						+ infoPlayer + "'";
-				ResultSet rs = DB.mySQL.query(mySQLstring);
-				rs.last();
-				if (rs.getRow() > 0) {
+				select = DB.prepare("SELECT Player, Ativacao, Meses, Desativacao, Ativo FROM Vips WHERE Player = ?");
+				select.setString(1, infoPlayer);
+				rs = select.executeQuery();
+				if (rs.next()) {
 					if (rs.getBoolean("Ativo")) {
 						SimpleDateFormat formato = new SimpleDateFormat(
 								"dd/MM/yyyy");
@@ -76,10 +77,12 @@ public class InfoCommand extends AutoViP {
 							+ ChatColor.RED
 							+ ", nao tem nenhuma conta ViP Ativa!");
 				}
-				rs.close();
 			} catch (SQLException e) {
 				player.sendMessage(ChatColor.RED + "AutoViP SQLException: "
 						+ e.getMessage());
+			} finally {
+				DatabaseUtils.close(rs);
+				DatabaseUtils.close(select);
 			}
 		} else {
 			player.sendMessage(ChatColor.RED + "AutoViP No connection!");

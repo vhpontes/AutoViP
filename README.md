@@ -7,9 +7,9 @@ AutoViP is a Minecraft server plugin for the Bukkit API, written in 2012 for the
 When a player runs `/av use <code>` with a valid, unused code, the plugin:
 
 - gives the items listed in `general.Items`;
-- runs the commands listed in `general.Commands`, replacing `<player>` and `<group>`, for example to move the player into the VIP group (`general.ViPgroup`);
+- runs the commands listed in `general.Commands` as the server console, replacing `<player>` and `<group>`, for example to move the player into the VIP group (`general.ViPgroup`);
 - gives money (`eco give`) and XP (`exp give`) if `general.getViP.money` or `general.getViP.xp` is above zero;
-- records the code as used, with player and date, in the `Codes` table, and activates the VIP in the `Vips` table.
+- before giving anything, marks the code as used (player and date) in the `Codes` table with a single `UPDATE`, so a code cannot be redeemed twice, and activates the VIP in the `Vips` table.
 
 An admin ends a VIP with `/av endvip <player>`. The plugin runs the commands in `general.EndCommands`, which move the player back to `general.Defaultgroup`, marks the VIP as inactive and sends the player an in-game mail asking them to renew.
 
@@ -29,19 +29,26 @@ An admin ends a VIP with `/av endvip <player>`. The plugin runs the commands in 
 On first run the plugin creates `plugins/AutoViP/config.yml` with these keys:
 
 - `general.plugin.language` (`en` or `pt-BR`)
-- `general.mysql.enabled`, `host`, `database`, `username`, `password`
+- `general.mysql.enabled`, `host`, `database`, `username`, `password` (and optionally `port`, default `3306`)
 - `general.getViP.money`, `general.getViP.xp`, `general.getViP.message`
 - `general.ViPgroup`, `general.Defaultgroup`
 - `general.Items`, `general.Commands`, `general.EndCommands`
 
 ## Status
 
-Historical project, version `0.25-dev`, no longer maintained.
+Historical project, version `0.25-dev`, no longer maintained. Requires Java 8 or later.
 
-- The code as published does not compile: it imports `org.mcforge.vhpontes.utils.DatabaseUtils`, a class that is not in the repository.
-- SQL queries are built by string concatenation, which allows SQL injection.
-- To run the configured commands, the plugin makes the player an operator (OP) for a moment.
-- One `UPDATE Vips` statement in `UseCommand` is missing a comma.
+Fixed in December 2026:
+
+- Every query that receives player input uses prepared statements, so SQL injection is no longer possible.
+- Configured commands run as the server console, so the player is never made an operator (OP).
+- A code is claimed in a single `UPDATE` before any reward is given, so it cannot be redeemed twice.
+- `DatabaseUtils`, which was missing from the repository, was rewritten, and the code compiles again.
+
+Still open:
+
+- Not tested on a real server.
+- On current Bukkit, Spigot and Paper versions the plugin will not load as is: `ConfigFileUtils` and the command classes extend `JavaPlugin` and are created with `new`, and those versions allow only one `JavaPlugin` instance per plugin.
 
 ## Credits
 
