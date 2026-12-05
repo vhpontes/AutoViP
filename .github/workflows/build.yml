@@ -30,7 +30,7 @@ jobs:
             | head -60 \
             | while IFS= read -r line; do echo "::error::${line}"; done
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: success()
         with:
           name: AutoViP
