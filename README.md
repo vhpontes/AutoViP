@@ -1,87 +1,89 @@
 # AutoViP
 
-**VIP code plugin for Minecraft servers (Bukkit, 2012)**
+**VIP access with one-time codes, for Paper servers**
 
-AutoViP lets a Minecraft server sell or give away VIP access with one-time codes. A player types a code in the game and the plugin does the rest: it delivers the VIP rewards, moves the player into the VIP group and records who used the code and when. Players can check how many VIP days they have left, and admins can end a VIP when it expires.
+[![Build](https://github.com/vhpontes/AutoViP/actions/workflows/build.yml/badge.svg)](https://github.com/vhpontes/AutoViP/actions/workflows/build.yml)
+![Paper 1.21](https://img.shields.io/badge/Paper-1.21-blue)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
 
-It was written in 2012 for the mcforge.org server, where VIP codes were sold on the server's website and kept in a MySQL database shared by the site and the game.
+AutoViP lets a Minecraft server sell or give away VIP access with codes. An admin creates codes in the game, each worth a number of days. A player redeems one with `/av use` and gets the VIP group and the rewards right away. When the days run out, AutoViP ends the VIP on its own.
 
 ## Features
 
-- **One-time VIP codes** stored in MySQL. Each code works once and keeps a record of the player and the date it was used.
-- **Configurable rewards**: items, money, XP and any server command, such as moving the player into the VIP permission group.
-- **VIP status for players**: activation date, months bought and days left, with a warning when fewer than 5 days remain.
-- **VIP end** with its own list of commands (for example, back to the default group) and an in-game mail inviting the player to renew.
-- **Permission per command**, so players and admins see only what they should.
-
-## How it works
-
-1. The VIP codes are added to the `Codes` table, for example by the server's website after a purchase.
-2. The player runs `/av use <code>` in the game.
-3. AutoViP checks that the code exists and was not used, marks it as used and activates the VIP in the `Vips` table.
-4. The plugin delivers the rewards set in `config.yml`, running each command from the server console.
-5. At any time, the player runs `/av info` to see how long the VIP lasts.
-6. When the VIP ends, an admin runs `/av endvip <player>` to run the end commands and mark the VIP as inactive.
-
-## Commands
-
-| Command | Permission | Default | What it does |
-| :--- | :--- | :--- | :--- |
-| `/av use <code>` | `autovip.av.use` | off | Redeems a VIP code |
-| `/av check <code>` | `autovip.av.check` | off | Checks whether a code was already used |
-| `/av info [player]` | `autovip.av.info` | everyone | Shows VIP status and days left |
-| `/av list` | `autovip.av.list` | op | Lists the codes not yet used |
-| `/av endvip <player>` | `autovip.av.endvip` | op | Ends a player's VIP |
-| `/av reload` | `autovip.av.reload` | op | Reloads the configuration |
-
-Permission groups: `autovip.av.user.*` (use, check, info), `autovip.av.admin.*` (all but reload) and `autovip.av.*` (everything).
-
-## Configuration
-
-The first time the server starts, AutoViP creates `plugins/AutoViP/config.yml`. Example:
-
-```yaml
-general:
-  mysql:
-    enabled: true
-    host: localhost
-    database: minecraft
-    username: autovip
-    password: change-me
-  getViP:
-    money: 1000          # money given on redemption (0 = none)
-    xp: 50               # XP given on redemption (0 = none)
-    message: Welcome to the VIP group!
-  ViPgroup: Vip
-  Defaultgroup: Default
-  Items:                 # given with /give <player> <item>
-    - diamond 5
-  Commands:              # run on redemption; <player> and <group> are replaced
-    - pex user <player> group set <group>
-  EndCommands:           # run by /av endvip
-    - pex user <player> group set <group>
-```
-
-## Database
-
-AutoViP reads and updates two tables, which are created outside the plugin (at mcforge.org, by the website):
-
-- **`Codes`**: `Code`, `Used`, `Player`, `Date`
-- **`Vips`**: `Player`, `Code_used`, `Ativacao` (activation date), `Meses` (months), `Desativacao` (end date), `Ativo` (active)
+- **One-time codes** in the format `XXXX-XXXX-XXXX`, created in the game. Click a code in chat to copy it.
+- **Any length**: each code is worth a number of days, and a new code adds its days to an active VIP.
+- **Automatic expiry**: every few minutes the plugin ends the VIPs whose date has passed and runs your end commands.
+- **Rewards on redeem**: XP, items and any console command, such as a LuckPerms group or money from an economy plugin.
+- **Reminder on join** when the VIP ends within a set number of days.
+- **SQLite with no setup**, or MySQL for networks and shared databases.
+- **Editable messages** in [MiniMessage](https://docs.advntr.dev/minimessage/format) format.
+- **Safe by design**: database work runs off the main thread, every query is parameterized, and commands run from the console without giving players OP.
 
 ## Requirements
 
-- A Bukkit or CraftBukkit server from the Minecraft 1.4 era (2012)
-- MySQL
-- Essentials, for the `/eco`, `/exp` and `/mail` commands the plugin uses
+- Paper 1.21 and Java 21
+- Optional: [LuckPerms](https://luckperms.net/) (used by the default group commands) and an economy plugin such as EssentialsX, if you give money
 
-## Project status
+## Installation
 
-Historical project (version `0.25-dev`), kept as a reference. In December 2026 its database queries were changed to prepared statements and its commands to run from the console. It does not run on current Paper or Spigot servers without being updated.
+1. Download `AutoViP-2.0.0.jar` from the latest successful run of the [Build workflow](https://github.com/vhpontes/AutoViP/actions/workflows/build.yml) (section *Artifacts*).
+2. Put it in the server's `plugins` folder and start the server.
+3. Edit `plugins/AutoViP/config.yml`, mainly the reward commands, and run `/av reload`.
 
-## Credits
+## Quick start
 
-Includes a copy of PatPeter's SQLibrary in `src/lib/PatPeter/SQLibrary`.
+```text
+/av create 30 5             admin: five codes worth 30 days each
+/av use ABCD-EFGH-JKLM      player: redeems a code
+/av info                    player: VIP end date and days left
+```
+
+## Commands
+
+| Command | What it does | Permission |
+| :--- | :--- | :--- |
+| `/av use <code>` | Redeem a code | `autovip.use` |
+| `/av check <code>` | See whether a code is valid or who used it | `autovip.check` |
+| `/av info [player]` | VIP end date and days left | `autovip.info` (`autovip.info.others` for other players) |
+| `/av create <days> [amount]` | Create up to 100 codes at once | `autovip.admin` |
+| `/av list` | List unused codes | `autovip.admin` |
+| `/av end <player>` | End a VIP now | `autovip.admin` |
+| `/av reload` | Reload `config.yml` | `autovip.admin` |
+
+`/autovip` works as well as `/av`. Players have `use`, `check` and `info` by default; `autovip.admin` and `autovip.info.others` are for operators.
+
+## Configuration
+
+`plugins/AutoViP/config.yml` is created on the first start. The part most servers change is the rewards:
+
+```yaml
+rewards:
+  on-redeem:
+    xp: 0
+    items:
+      - DIAMOND:5
+    commands:                     # run from the console; {player} and {uuid} are replaced
+      - "lp user {player} parent add vip"
+      - "eco give {player} 1000"
+  on-expire:
+    commands:
+      - "lp user {player} parent remove vip"
+```
+
+The same file sets the storage (`sqlite` or `mysql`), how often expired VIPs are checked, how many days before the end players are reminded, the date format and every message. A change of storage takes effect after a restart.
+
+## Building
+
+```bash
+mvn package
+```
+
+The plugin is written to `target/AutoViP-2.0.0.jar`. The tests cover redeeming, extending, expiring and ending VIPs against a real SQLite database.
+
+## History
+
+AutoViP started in 2012 as a Bukkit plugin for the mcforge.org server, where VIP codes were sold on the server's website. Version 2.0 (2026) is a rewrite for current Paper servers that keeps the same idea and works on its own, without the website. The original code is in the [`legacy-2012`](https://github.com/vhpontes/AutoViP/tree/legacy-2012) branch.
 
 ## License
 

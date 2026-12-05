@@ -1,0 +1,60 @@
+# AutoViP configuration
+# Messages use MiniMessage: https://docs.advntr.dev/minimessage/format
+
+storage:
+  # sqlite (a file inside plugins/AutoViP) or mysql
+  type: sqlite
+  sqlite-file: autovip.db
+  mysql:
+    host: localhost
+    port: 3306
+    database: minecraft
+    username: autovip
+    password: change-me
+    # Extra JDBC parameters, appended to the connection URL
+    parameters: "?useSSL=false&allowPublicKeyRetrieval=true"
+
+# How often, in minutes, the plugin looks for VIPs that have ended
+expiry-check-minutes: 5
+
+# Players are reminded when they join if their VIP ends within this many days
+warn-days: 5
+
+# Date format used in messages
+date-format: "dd/MM/yyyy"
+
+rewards:
+  # Given when a player redeems a code
+  on-redeem:
+    xp: 0
+    # MATERIAL:amount, for example DIAMOND:5
+    items: []
+    # Run from the server console. {player} and {uuid} are replaced.
+    commands:
+      - "lp user {player} parent add vip"
+      # - "eco give {player} 1000"
+  # Run when a VIP ends, automatically or with /autovip end
+  on-expire:
+    commands:
+      - "lp user {player} parent remove vip"
+
+messages:
+  prefix: "<gold>[AutoViP]</gold> "
+  redeemed: "<green>VIP activated for <yellow><days></yellow> days. It ends on <yellow><date></yellow>.</green>"
+  extended: "<green>VIP extended by <yellow><days></yellow> days. It now ends on <yellow><date></yellow>.</green>"
+  invalid-code: "<red>Code <yellow><code></yellow> does not exist.</red>"
+  code-used: "<red>Code <yellow><code></yellow> was already used by <white><player></white>.</red>"
+  code-free: "<green>Code <yellow><code></yellow> is valid and gives <yellow><days></yellow> days of VIP.</green>"
+  info-active: "<green><player> is VIP until <yellow><date></yellow> (<yellow><days></yellow> days left).</green>"
+  info-none: "<red><player> has no active VIP.</red>"
+  ending-soon: "<yellow>Your VIP ends in <days> days, on <date>.</yellow>"
+  expired: "<red>Your VIP has ended. Thank you for supporting the server!</red>"
+  ended: "<green>VIP of <yellow><player></yellow> ended.</green>"
+  codes-created: "<green>Created <yellow><count></yellow> code(s) of <yellow><days></yellow> days. Click a code to copy it:</green>"
+  codes-header: "<green>Unused codes (<count>):</green>"
+  codes-none: "<yellow>There are no unused codes.</yellow>"
+  reloaded: "<green>Configuration reloaded.</green>"
+  no-permission: "<red>You do not have permission to do that.</red>"
+  players-only: "<red>Only players can use this command.</red>"
+  usage: "<yellow>Usage: <usage></yellow>"
+  error: "<red>Something went wrong. Check the server console.</red>"

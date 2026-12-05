@@ -1,0 +1,35 @@
+name: AutoViP
+version: '${project.version}'
+main: io.github.vhpontes.autovip.AutoVipPlugin
+api-version: '1.21'
+description: VIP access with one-time codes
+author: vhpontes
+website: https://github.com/vhpontes/AutoViP
+
+commands:
+  autovip:
+    description: Redeem and manage VIP codes
+    usage: /<command> help
+    aliases: [av]
+
+permissions:
+  autovip.use:
+    description: Redeem a VIP code
+    default: true
+  autovip.check:
+    description: Check whether a code was already used
+    default: true
+  autovip.info:
+    description: See your own VIP status
+    default: true
+  autovip.info.others:
+    description: See another player's VIP status
+    default: op
+  autovip.admin:
+    description: Create and list codes, end VIPs and reload the plugin
+    default: op
+    children:
+      autovip.use: true
+      autovip.check: true
+      autovip.info: true
+      autovip.info.others: true
