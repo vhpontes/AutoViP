@@ -1,5 +1,6 @@
 package org.mcforge.vhpontes.commands;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
@@ -15,21 +16,21 @@ public class CheckCommand extends AutoViP {
 	ConfigFileUtils configYML = new ConfigFileUtils();
 
 	public boolean check(CommandSender sender, String code) {
-		Player player = (Player) sender;
-
 		if (!(sender instanceof Player)) {
 			return false;
 		}
+		Player player = (Player) sender;
 
 		DatabaseUtils DB = new DatabaseUtils();
 		if (DB.checkConnection()) {
 
+			PreparedStatement select = null;
+			ResultSet rs = null;
 			try {
-				String mySQLstring = "SELECT Code, Used, Player, Date FROM Codes WHERE Code='"
-						+ code.toString() + "'";
-				ResultSet rs = DB.mySQL.query(mySQLstring);
-				rs.last();
-				if (rs.getRow() > 0) {
+				select = DB.prepare("SELECT Code, Used, Player, Date FROM Codes WHERE Code = ?");
+				select.setString(1, code);
+				rs = select.executeQuery();
+				if (rs.next()) {
 					if (rs.getBoolean("Used")) {
 						player.sendMessage(ChatColor.RED + "Code "
 								+ ChatColor.YELLOW + rs.getString("Code")
@@ -42,10 +43,12 @@ public class CheckCommand extends AutoViP {
 								+ ChatColor.GREEN + " not used yet.");
 					}
 				}
-				rs.close();
 			} catch (SQLException e) {
 				player.sendMessage(ChatColor.RED + "AutoViP SQLException: "
 						+ e.getMessage());
+			} finally {
+				DatabaseUtils.close(rs);
+				DatabaseUtils.close(select);
 			}
 		}
 		return false;

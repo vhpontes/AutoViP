@@ -1,6 +1,6 @@
 package org.mcforge.vhpontes.commands;
 
-import java.sql.ResultSet;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Date;
 import java.util.List;
@@ -16,11 +16,10 @@ public class EndVipCommand {
 	ConfigFileUtils configYML = new ConfigFileUtils();
 
 	public boolean endvip(CommandSender sender, String vipplayer) {
-		Player player = (Player) sender;
-
 		if (!(sender instanceof Player)) {
 			return false;
 		}
+		Player player = (Player) sender;
 
 		DatabaseUtils DB = new DatabaseUtils();
 		if (DB.checkConnection()) {
@@ -42,20 +41,19 @@ public class EndVipCommand {
 					player.performCommand(command);
 				}
 
+				PreparedStatement deactivate = null;
 				try {
-					Date dt = new java.util.Date();
-					java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat(
-							"yyyy-MM-dd HH:mm:ss");
-					String currentTime = sdf.format(dt);
-					String mySQLstring2 = "UPDATE Vips SET Ativo=0, Desativacao='"
-							+ currentTime
-							+ "' WHERE Player='"
-							+ vipplayer.toString() + "'";
-					ResultSet rs2 = DB.mySQL.query(mySQLstring2);
-					rs2.close();
+					String currentTime = new java.text.SimpleDateFormat(
+							"yyyy-MM-dd HH:mm:ss").format(new Date());
+					deactivate = DB.prepare("UPDATE Vips SET Ativo = 0, Desativacao = ? WHERE Player = ?");
+					deactivate.setString(1, currentTime);
+					deactivate.setString(2, vipplayer);
+					deactivate.executeUpdate();
 				} catch (SQLException e) {
 					player.sendMessage(ChatColor.RED + "AutoViP SQLException: "
 							+ e.getMessage());
+				} finally {
+					DatabaseUtils.close(deactivate);
 				}
 				player.performCommand("mail send "
 						+ vipplayer.toString()
